@@ -5,6 +5,11 @@ All notable changes to the Snipit.sh extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2027-01-01
+
+### Fixed
+- Share and Paste no longer use Ctrl+Shift+S or Cmd+Shift+S, which is Save As, or Ctrl+Shift+V or Cmd+Shift+V, which opens Markdown preview. Share stays on the editor context menu and in the Command Palette. Paste stays in the Command Palette.
+
 ## [0.1.2] - 2027-01-01
 
 ### Fixed
