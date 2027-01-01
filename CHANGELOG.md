@@ -5,6 +5,11 @@ All notable changes to the Snipit.sh extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.11] - 2027-01-01
+
+### Added
+- Share Secret shares the file or selection as a burn-after-read snippet that expires in 1 hour, with an optional password. This matches the snipit.sh secret paste.
+
 ## [0.1.10] - 2027-01-01
 
 ### Added

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { registerShareCommand } from './commands/share';
+import { registerShareCommand, registerShareSecretCommand } from './commands/share';
 import { registerPasteCommand } from './commands/paste';
 import { registerHistoryCommands } from './commands/history';
 import { HistoryProvider } from './providers/historyProvider';
@@ -21,6 +21,7 @@ export function activate(context: vscode.ExtensionContext) {
   
   // Register commands
   context.subscriptions.push(registerShareCommand(context, historyProvider));
+  context.subscriptions.push(registerShareSecretCommand(context, historyProvider));
   context.subscriptions.push(registerPasteCommand(context));
   context.subscriptions.push(...registerHistoryCommands(context, historyProvider));
   

@@ -306,3 +306,129 @@ export function registerShareCommand(
     }
   });
 }
+
+export function registerShareSecretCommand(
+  context: vscode.ExtensionContext,
+  historyProvider: HistoryProvider
+): vscode.Disposable {
+  return vscode.commands.registerCommand('snipit.shareSecret', async () => {
+    try {
+      // Get selected text or full file
+      const selection = getSelectedText();
+
+      if (!selection) {
+        vscode.window.showWarningMessage('No active editor found. Open a file first.');
+        return;
+      }
+
+      if (!selection.text.trim()) {
+        vscode.window.showWarningMessage('No content to share. Select some text or open a file with content.');
+        return;
+      }
+
+      const optionalPassword = await vscode.window.showInputBox({
+        prompt: 'Enter an optional password for the snippet (leave blank for none)',
+        password: true,
+        validateInput: (value) => {
+          if (value && value.length < 4) {
+            return 'Password must be at least 4 characters';
+          }
+          return null;
+        }
+      });
+
+      if (optionalPassword === undefined) {
+        return; // User cancelled
+      }
+
+      let password: string | undefined;
+      if (optionalPassword.length > 0) {
+        password = optionalPassword;
+        const confirmPassword = await vscode.window.showInputBox({
+          prompt: 'Confirm password',
+          password: true,
+          validateInput: (value) => {
+            if (value !== password) {
+              return 'Passwords do not match';
+            }
+            return null;
+          }
+        });
+
+        if (confirmPassword === undefined) {
+          return; // User cancelled
+        }
+      }
+
+      const config = vscode.workspace.getConfiguration('snipit');
+
+      // Show progress
+      await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: 'Sharing on Snipit.sh...',
+          cancellable: false
+        },
+        async () => {
+          const options: SnippetOptions = {
+            content: selection.text,
+            language: selection.languageId,
+            fileName: selection.fileName,
+            visibility: 'burn',
+            expiry: '1h',
+            burnAfterRead: true
+          };
+
+          if (password !== undefined) {
+            options.password = password;
+          }
+
+          try {
+            const result = await createSnippet(options);
+            const apiUrl = normalizeApiUrl(config.get<string>('apiUrl', 'https://snipit.sh'));
+            const rawUrl = buildRawUrl(apiUrl, result.id);
+
+            // Copy URL to clipboard
+            await copyToClipboard(result.url);
+
+            // Add to history
+            const historyItem: HistoryItem = {
+              id: result.id,
+              url: result.url,
+              fileName: selection.fileName,
+              language: selection.languageId,
+              visibility: 'burn',
+              passwordProtected: password !== undefined,
+              createdAt: new Date().toISOString(),
+              expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString()
+            };
+
+            await historyProvider.addToHistory(historyItem);
+
+            // Show success message with action
+            const action = await vscode.window.showInformationMessage(
+              `✓ Snippet shared! URL copied to clipboard.`,
+              'Open in Browser',
+              'Copy Again',
+              'Copy raw URL'
+            );
+
+            if (action === 'Open in Browser') {
+              vscode.env.openExternal(vscode.Uri.parse(result.url));
+            } else if (action === 'Copy Again') {
+              await copyToClipboard(result.url);
+            } else if (action === 'Copy raw URL') {
+              await copyToClipboard(rawUrl);
+            }
+          } catch (error) {
+            const message = error instanceof Error ? error.message : 'Unknown error';
+            vscode.window.showErrorMessage(`Failed to share: ${message}`);
+          }
+        }
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      vscode.window.showErrorMessage(`Error: ${message}`);
+    }
+  });
+}
