@@ -7,7 +7,7 @@ const packageJsonPath = path.join(__dirname, '..', 'package.json');
 const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
 
 describe('history item context menu', () => {
-  const commandIds = ['snipit.history.open', 'snipit.history.delete'];
+  const commandIds = ['snipit.history.copyRawUrl', 'snipit.history.open', 'snipit.history.delete'];
 
   for (const commandId of commandIds) {
     it(`contributes ${commandId}`, () => {
