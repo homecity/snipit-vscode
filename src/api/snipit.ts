@@ -27,6 +27,7 @@ export interface GetSnippetResponse {
   language?: string;
   title?: string;
   requiresPassword?: boolean;
+  burnAfterRead?: boolean;
 }
 
 function getApiUrl(): string {
@@ -50,7 +51,7 @@ function makeRequest<T>(
       method,
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'snipit-vscode/0.1.8'
+        'User-Agent': 'snipit-vscode/0.1.9'
       }
     };
     
@@ -121,7 +122,7 @@ export async function createSnippet(options: SnippetOptions): Promise<{ url: str
 export async function getSnippet(
   idOrUrl: string,
   password?: string
-): Promise<{ content: string; language?: string; fileName?: string }> {
+): Promise<{ content: string; language?: string; fileName?: string; burnAfterRead: boolean }> {
   const apiUrl = getApiUrl();
   
   const extracted = extractSnippetId(idOrUrl, apiUrl);
@@ -147,7 +148,8 @@ export async function getSnippet(
   return {
     content: response.content,
     language: response.language,
-    fileName: response.title
+    fileName: response.title,
+    burnAfterRead: response.burnAfterRead === true
   };
 }
 
