@@ -51,7 +51,7 @@ function makeRequest<T>(
       method,
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'snipit-vscode/0.1.9'
+        'User-Agent': 'snipit-vscode/0.1.10'
       }
     };
     
