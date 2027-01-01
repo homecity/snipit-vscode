@@ -1,9 +1,26 @@
+const DEFAULT_API_URL = 'https://snipit.sh';
+
+/**
+ * Normalizes the configured API base URL.
+ * @param {unknown} url
+ * @returns {string}
+ */
+function normalizeApiUrl(url) {
+  if (typeof url !== 'string' || !url.trim()) {
+    return DEFAULT_API_URL;
+  }
+
+  const normalized = url.trim().replace(/\/+$/, '');
+  return normalized || DEFAULT_API_URL;
+}
+
 /**
  * Extracts the snippet id and optional decryption key from user input.
  * @param {unknown} input
+ * @param {unknown} [allowedBase]
  * @returns {{ id: string, key?: string } | null}
  */
-function extractSnippetId(input) {
+function extractSnippetId(input, allowedBase) {
   if (typeof input !== 'string') {
     return null;
   }
@@ -24,7 +41,14 @@ function extractSnippetId(input) {
     return null;
   }
 
-  if (!parsed.hostname.includes('snipit')) {
+  let allowedHostname = null;
+  try {
+    allowedHostname = new URL(normalizeApiUrl(allowedBase)).hostname;
+  } catch {
+    allowedHostname = null;
+  }
+
+  if (!parsed.hostname.includes('snipit') && parsed.hostname !== allowedHostname) {
     return null;
   }
 
@@ -48,4 +72,4 @@ function extractSnippetId(input) {
   return { id };
 }
 
-module.exports = { extractSnippetId };
+module.exports = { extractSnippetId, normalizeApiUrl };

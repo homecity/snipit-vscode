@@ -3,7 +3,7 @@ import * as https from 'https';
 import * as http from 'http';
 import { URL } from 'url';
 import { buildCreateBody } from './createBody';
-import { extractSnippetId } from './snippetId';
+import { extractSnippetId, normalizeApiUrl } from './snippetId';
 
 export interface SnippetOptions {
   content: string;
@@ -29,7 +29,7 @@ export interface GetSnippetResponse {
 
 function getApiUrl(): string {
   const config = vscode.workspace.getConfiguration('snipit');
-  return config.get<string>('apiUrl', 'https://snipit.sh');
+  return normalizeApiUrl(config.get<string>('apiUrl', 'https://snipit.sh'));
 }
 
 function makeRequest<T>(
@@ -48,7 +48,7 @@ function makeRequest<T>(
       method,
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'snipit-vscode/0.1.2'
+        'User-Agent': 'snipit-vscode/0.1.7'
       }
     };
     
@@ -122,7 +122,7 @@ export async function getSnippet(
 ): Promise<{ content: string; language?: string; fileName?: string }> {
   const apiUrl = getApiUrl();
   
-  const extracted = extractSnippetId(idOrUrl);
+  const extracted = extractSnippetId(idOrUrl, apiUrl);
   if (!extracted) {
     throw new Error('Invalid Snipit.sh URL');
   }
@@ -153,5 +153,5 @@ export async function getSnippet(
  * Parses a snipit.sh URL to extract components
  */
 export function parseSnipitUrl(url: string): { id: string; key?: string } | null {
-  return extractSnippetId(url);
+  return extractSnippetId(url, getApiUrl());
 }
