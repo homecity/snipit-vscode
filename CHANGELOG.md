@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - A history entry can copy its raw plain-text URL. Clicking the entry still copies the page URL.
+- The readme lists Share, Share Secret, Paste, and the history actions.
 
 ## [0.1.11] - 2027-01-01
 
