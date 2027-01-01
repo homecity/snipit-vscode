@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { getSelectedText, copyToClipboard } from '../utils/clipboard';
 import { createSnippet, SnippetOptions } from '../api/snipit';
+import { normalizeExpiryChoice } from '../api/createBody';
 import { HistoryProvider, HistoryItem } from '../providers/historyProvider';
 
 interface VisibilityOption {
@@ -13,7 +14,7 @@ interface VisibilityOption {
 interface ExpiryOption {
   label: string;
   description: string;
-  value: '1h' | '24h' | '7d' | '30d' | 'never';
+  value: '1h' | '6h' | '1d' | '3d' | '1w' | '2w' | 'never';
 }
 
 const VISIBILITY_OPTIONS: VisibilityOption[] = [
@@ -39,9 +40,11 @@ const VISIBILITY_OPTIONS: VisibilityOption[] = [
 
 const EXPIRY_OPTIONS: ExpiryOption[] = [
   { label: '1 hour', description: 'Expires in 1 hour', value: '1h' },
-  { label: '24 hours', description: 'Expires in 24 hours', value: '24h' },
-  { label: '7 days', description: 'Expires in 7 days', value: '7d' },
-  { label: '30 days', description: 'Expires in 30 days', value: '30d' },
+  { label: '6 hours', description: 'Expires in 6 hours', value: '6h' },
+  { label: '1 day', description: 'Expires in 1 day', value: '1d' },
+  { label: '3 days', description: 'Expires in 3 days', value: '3d' },
+  { label: '1 week', description: 'Expires in 1 week', value: '1w' },
+  { label: '2 weeks', description: 'Expires in 2 weeks', value: '2w' },
   { label: 'Never', description: 'Never expires', value: 'never' }
 ];
 
@@ -67,7 +70,7 @@ export function registerShareCommand(
       // Get default settings
       const config = vscode.workspace.getConfiguration('snipit');
       const defaultVisibility = config.get<string>('defaultVisibility', 'public');
-      const defaultExpiry = config.get<string>('defaultExpiry', '24h');
+      const defaultExpiry = config.get<string>('defaultExpiry', '1d');
       
       // Show visibility picker
       const visibilityChoice = await vscode.window.showQuickPick(
@@ -89,7 +92,7 @@ export function registerShareCommand(
       const expiryChoice = await vscode.window.showQuickPick(
         EXPIRY_OPTIONS.map(opt => ({
           ...opt,
-          picked: opt.value === defaultExpiry
+          picked: opt.value === normalizeExpiryChoice(defaultExpiry)
         })),
         {
           placeHolder: 'Select expiry time',
@@ -162,9 +165,11 @@ export function registerShareCommand(
             // Calculate expiry time
             const expiryMap: Record<string, number | null> = {
               '1h': 60 * 60 * 1000,
-              '24h': 24 * 60 * 60 * 1000,
-              '7d': 7 * 24 * 60 * 60 * 1000,
-              '30d': 30 * 24 * 60 * 60 * 1000,
+              '6h': 6 * 60 * 60 * 1000,
+              '1d': 24 * 60 * 60 * 1000,
+              '3d': 3 * 24 * 60 * 60 * 1000,
+              '1w': 7 * 24 * 60 * 60 * 1000,
+              '2w': 14 * 24 * 60 * 60 * 1000,
               'never': null
             };
             
