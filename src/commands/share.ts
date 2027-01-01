@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { getSelectedText, copyToClipboard } from '../utils/clipboard';
 import { createSnippet, SnippetOptions } from '../api/snipit';
-import { normalizeExpiryChoice } from '../api/createBody';
+import { normalizeExpiryChoice, validateCustomSlug } from '../api/createBody';
 import { HistoryProvider, HistoryItem } from '../providers/historyProvider';
 
 interface VisibilityOption {
@@ -72,22 +72,6 @@ export function registerShareCommand(
       const defaultVisibility = config.get<string>('defaultVisibility', 'public');
       const defaultExpiry = config.get<string>('defaultExpiry', '1d');
       
-      // Show visibility picker
-      const visibilityChoice = await vscode.window.showQuickPick(
-        VISIBILITY_OPTIONS.map(opt => ({
-          ...opt,
-          picked: opt.value === defaultVisibility
-        })),
-        {
-          placeHolder: 'Select visibility',
-          title: 'Share on Snipit.sh'
-        }
-      );
-      
-      if (!visibilityChoice) {
-        return; // User cancelled
-      }
-      
       // Show expiry picker
       const expiryChoice = await vscode.window.showQuickPick(
         EXPIRY_OPTIONS.map(opt => ({
@@ -104,8 +88,25 @@ export function registerShareCommand(
         return; // User cancelled
       }
       
-      // If password protected, ask for password
+      // Show visibility picker
+      const visibilityChoice = await vscode.window.showQuickPick(
+        VISIBILITY_OPTIONS.map(opt => ({
+          ...opt,
+          picked: opt.value === defaultVisibility
+        })),
+        {
+          placeHolder: 'Select visibility',
+          title: 'Share on Snipit.sh'
+        }
+      );
+      
+      if (!visibilityChoice) {
+        return; // User cancelled
+      }
+      
       let password: string | undefined;
+      let burnAfterRead = false;
+      
       if (visibilityChoice.value === 'password') {
         password = await vscode.window.showInputBox({
           prompt: 'Enter a password for the snippet',
@@ -137,6 +138,86 @@ export function registerShareCommand(
         if (!confirmPassword) {
           return; // User cancelled
         }
+        
+        const burnChoice = await vscode.window.showQuickPick(
+          [
+            { label: 'No', description: 'Keep after the first view', value: false, picked: true },
+            { label: 'Yes', description: 'Delete after the first view', value: true, picked: false }
+          ],
+          {
+            placeHolder: 'Also delete after the first view?',
+            title: 'Share on Snipit.sh'
+          }
+        );
+        
+        if (!burnChoice) {
+          return; // User cancelled
+        }
+        burnAfterRead = burnChoice.value;
+      } else if (visibilityChoice.value === 'burn') {
+        const optionalPassword = await vscode.window.showInputBox({
+          prompt: 'Enter an optional password for the snippet (leave blank for none)',
+          password: true,
+          validateInput: (value) => {
+            if (value && value.length < 4) {
+              return 'Password must be at least 4 characters';
+            }
+            return null;
+          }
+        });
+        
+        if (optionalPassword === undefined) {
+          return; // User cancelled
+        }
+        
+        if (optionalPassword.length > 0) {
+          password = optionalPassword;
+          const confirmPassword = await vscode.window.showInputBox({
+            prompt: 'Confirm password',
+            password: true,
+            validateInput: (value) => {
+              if (value !== password) {
+                return 'Passwords do not match';
+              }
+              return null;
+            }
+          });
+          
+          if (!confirmPassword) {
+            return; // User cancelled
+          }
+        }
+        burnAfterRead = true;
+      }
+      
+      const linkChoice = await vscode.window.showQuickPick(
+        [
+          { label: 'Random link', picked: true },
+          { label: 'Custom URL', picked: false }
+        ],
+        {
+          placeHolder: 'Choose a link type',
+          title: 'Share on Snipit.sh'
+        }
+      );
+      
+      if (!linkChoice) {
+        return; // User cancelled
+      }
+      
+      let customSlug: string | undefined;
+      if (linkChoice.label === 'Custom URL') {
+        customSlug = await vscode.window.showInputBox({
+          prompt: 'Enter a custom URL slug',
+          validateInput: (value) => {
+            const slug = (value ?? '').trim();
+            return validateCustomSlug(slug);
+          }
+        });
+        
+        if (customSlug === undefined) {
+          return; // User cancelled
+        }
       }
       
       // Show progress
@@ -153,7 +234,9 @@ export function registerShareCommand(
             fileName: selection.fileName,
             visibility: visibilityChoice.value,
             expiry: expiryChoice.value,
-            password
+            password,
+            burnAfterRead,
+            customSlug
           };
           
           try {
@@ -185,6 +268,7 @@ export function registerShareCommand(
               fileName: selection.fileName,
               language: selection.languageId,
               visibility: visibilityChoice.value,
+              passwordProtected: typeof password === 'string' && password.length > 0,
               createdAt: new Date().toISOString(),
               expiresAt
             };
