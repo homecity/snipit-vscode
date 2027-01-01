@@ -267,7 +267,7 @@ export function registerShareCommand(
               url: result.url,
               fileName: selection.fileName,
               language: selection.languageId,
-              visibility: visibilityChoice.value,
+              visibility: burnAfterRead ? 'burn' : visibilityChoice.value,
               passwordProtected: typeof password === 'string' && password.length > 0,
               createdAt: new Date().toISOString(),
               expiresAt
