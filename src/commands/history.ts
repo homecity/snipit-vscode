@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import { copyToClipboard } from '../utils/clipboard';
 import { HistoryProvider, HistoryTreeItem } from '../providers/historyProvider';
+import { buildRawUrl } from '../api/rawUrl';
+import { normalizeApiUrl } from '../api/snippetId';
 
 export function registerHistoryCommands(
   context: vscode.ExtensionContext,
@@ -64,6 +66,22 @@ export function registerHistoryCommands(
         await copyToClipboard(item.item.url);
         vscode.window.showInformationMessage('URL copied to clipboard');
       }
+    })
+  );
+  
+  // Copy raw URL from history item
+  disposables.push(
+    vscode.commands.registerCommand('snipit.history.copyRawUrl', async (item?: HistoryTreeItem) => {
+      if (!item) {
+        vscode.window.showInformationMessage('No history item selected');
+        return;
+      }
+      
+      const config = vscode.workspace.getConfiguration('snipit');
+      const apiUrl = normalizeApiUrl(config.get<string>('apiUrl', 'https://snipit.sh'));
+      const rawUrl = buildRawUrl(apiUrl, item.item.id);
+      await copyToClipboard(rawUrl);
+      vscode.window.showInformationMessage('Raw URL copied to clipboard');
     })
   );
   
