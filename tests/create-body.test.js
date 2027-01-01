@@ -22,7 +22,7 @@ describe('buildCreateBody', () => {
     assert.strictEqual('expiresIn' in body, false);
   });
 
-  it('sets burnAfterRead true and no password for burn', () => {
+  it('sets burnAfterRead true and sends the password for burn', () => {
     const body = buildCreateBody({
       content: 'hello',
       visibility: 'burn',
@@ -30,7 +30,73 @@ describe('buildCreateBody', () => {
       password: 'secret'
     });
     assert.strictEqual(body.burnAfterRead, true);
+    assert.strictEqual(body.password, 'secret');
+  });
+
+  it('sets burnAfterRead true without a password for burn', () => {
+    const body = buildCreateBody({
+      content: 'hello',
+      visibility: 'burn',
+      expiry: '1d'
+    });
+    assert.strictEqual(body.burnAfterRead, true);
     assert.strictEqual('password' in body, false);
+  });
+
+  it('sets password and burnAfterRead true when password also burns', () => {
+    const body = buildCreateBody({
+      content: 'hello',
+      visibility: 'password',
+      expiry: '1d',
+      password: 'secret',
+      burnAfterRead: true
+    });
+    assert.strictEqual(body.password, 'secret');
+    assert.strictEqual(body.burnAfterRead, true);
+  });
+
+  it('includes a valid customSlug', () => {
+    const body = buildCreateBody({
+      content: 'hello',
+      visibility: 'public',
+      expiry: '1d',
+      customSlug: 'my-snippet_1'
+    });
+    assert.strictEqual(body.customSlug, 'my-snippet_1');
+  });
+
+  it('omits a blank customSlug', () => {
+    const body = buildCreateBody({
+      content: 'hello',
+      visibility: 'public',
+      expiry: '1d',
+      customSlug: '   '
+    });
+    assert.strictEqual('customSlug' in body, false);
+  });
+
+  it('throws the length message for a short customSlug', () => {
+    assert.throws(
+      () => buildCreateBody({
+        content: 'hello',
+        visibility: 'public',
+        expiry: '1d',
+        customSlug: 'ab'
+      }),
+      new Error('Slug must be 3-30 characters: letters, numbers, hyphens, underscores only.')
+    );
+  });
+
+  it('throws the reserved message for a reserved customSlug regardless of case', () => {
+    assert.throws(
+      () => buildCreateBody({
+        content: 'hello',
+        visibility: 'public',
+        expiry: '1d',
+        customSlug: 'API'
+      }),
+      new Error('This URL is reserved and cannot be used.')
+    );
   });
 
   it('sets password and burnAfterRead false for password visibility', () => {

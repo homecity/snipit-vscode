@@ -6,6 +6,7 @@ export interface HistoryItem {
   fileName: string;
   language: string;
   visibility: 'public' | 'password' | 'burn';
+  passwordProtected?: boolean;
   createdAt: string;
   expiresAt?: string;
 }
@@ -143,6 +144,9 @@ export class HistoryTreeItem extends vscode.TreeItem {
     md.appendMarkdown(`**${this.item.fileName}**\n\n`);
     md.appendMarkdown(`- Language: ${this.item.language || 'plaintext'}\n`);
     md.appendMarkdown(`- Visibility: ${this.item.visibility}\n`);
+    if (this.item.passwordProtected === true && this.item.visibility === 'burn') {
+      md.appendMarkdown(`- Password: yes\n`);
+    }
     md.appendMarkdown(`- Created: ${new Date(this.item.createdAt).toLocaleString()}\n`);
     
     if (this.item.expiresAt) {

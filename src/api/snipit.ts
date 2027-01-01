@@ -12,6 +12,8 @@ export interface SnippetOptions {
   visibility: 'public' | 'password' | 'burn';
   expiry: '1h' | '6h' | '1d' | '3d' | '1w' | '2w' | 'never';
   password?: string;
+  burnAfterRead?: boolean;
+  customSlug?: string;
 }
 
 export interface CreateSnippetResponse {
@@ -48,7 +50,7 @@ function makeRequest<T>(
       method,
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'snipit-vscode/0.1.7'
+        'User-Agent': 'snipit-vscode/0.1.8'
       }
     };
     
