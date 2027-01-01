@@ -5,6 +5,11 @@ All notable changes to the Snipit.sh extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2027-01-01
+
+### Fixed
+- Share appears in the editor context menu even when no text is selected. The command already shares the whole file in that case, but the menu item was hidden.
+
 ## [0.1.3] - 2027-01-01
 
 ### Fixed

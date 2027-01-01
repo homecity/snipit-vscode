@@ -2,7 +2,7 @@
   "name": "snipit-vscode",
   "displayName": "snipit.sh",
   "description": "Share code from VS Code via snipit.sh — no login, expire, burn-after-read.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "publisher": "SteveYu",
   "homepage": "https://snipit.sh",
   "repository": {
@@ -64,7 +64,7 @@
       "editor/context": [
         {
           "command": "snipit.share",
-          "when": "editorHasSelection",
+          "when": "editorTextFocus",
           "group": "9_snipit"
         }
       ],
