@@ -2,6 +2,8 @@ import * as vscode from 'vscode';
 import { getSelectedText, copyToClipboard } from '../utils/clipboard';
 import { createSnippet, SnippetOptions } from '../api/snipit';
 import { normalizeExpiryChoice, validateCustomSlug } from '../api/createBody';
+import { normalizeApiUrl } from '../api/snippetId';
+import { buildRawUrl } from '../api/rawUrl';
 import { HistoryProvider, HistoryItem } from '../providers/historyProvider';
 
 interface VisibilityOption {
@@ -241,6 +243,8 @@ export function registerShareCommand(
           
           try {
             const result = await createSnippet(options);
+            const apiUrl = normalizeApiUrl(config.get<string>('apiUrl', 'https://snipit.sh'));
+            const rawUrl = buildRawUrl(apiUrl, result.id);
             
             // Copy URL to clipboard
             await copyToClipboard(result.url);
@@ -279,13 +283,16 @@ export function registerShareCommand(
             const action = await vscode.window.showInformationMessage(
               `✓ Snippet shared! URL copied to clipboard.`,
               'Open in Browser',
-              'Copy Again'
+              'Copy Again',
+              'Copy raw URL'
             );
             
             if (action === 'Open in Browser') {
               vscode.env.openExternal(vscode.Uri.parse(result.url));
             } else if (action === 'Copy Again') {
               await copyToClipboard(result.url);
+            } else if (action === 'Copy raw URL') {
+              await copyToClipboard(rawUrl);
             }
           } catch (error) {
             const message = error instanceof Error ? error.message : 'Unknown error';
