@@ -29,7 +29,7 @@ export function activate(context: vscode.ExtensionContext) {
   if (!hasShownWelcome) {
     context.globalState.update('snipit.hasShownWelcome', true);
     vscode.window.showInformationMessage(
-      'Snipit.sh extension installed! Use Ctrl+Shift+S to share code securely.',
+      'Snipit.sh extension installed! Share from the editor context menu or the Command Palette.',
       'Learn More'
     ).then(action => {
       if (action === 'Learn More') {
