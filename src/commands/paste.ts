@@ -14,7 +14,7 @@ export function registerPasteCommand(
       // Ask for URL (pre-fill if clipboard has a snipit URL)
       const url = await vscode.window.showInputBox({
         prompt: 'Enter Snipit.sh URL',
-        placeHolder: 'https://snipit.sh/abc123#key',
+        placeHolder: 'https://snipit.sh/abc123',
         value: parsedClipboard ? clipboardContent : undefined,
         validateInput: (value) => {
           if (!value) {

@@ -2,34 +2,28 @@ import * as vscode from 'vscode';
 import * as https from 'https';
 import * as http from 'http';
 import { URL } from 'url';
-import { EncryptedData, encrypt, decrypt, encryptWithPassword, decryptWithPassword } from '../utils/encryption';
+import { buildCreateBody } from './createBody';
 
 export interface SnippetOptions {
   content: string;
   language?: string;
   fileName?: string;
   visibility: 'public' | 'password' | 'burn';
-  expiry: '1h' | '24h' | '7d' | '30d' | 'never';
+  expiry: '1h' | '6h' | '1d' | '3d' | '1w' | '2w' | 'never';
   password?: string;
 }
 
 export interface CreateSnippetResponse {
   id: string;
   url: string;
-  expiresAt?: string;
 }
 
 export interface GetSnippetResponse {
-  id: string;
+  id?: string;
   content?: string;
-  encrypted?: EncryptedData;
-  salt?: string;
   language?: string;
-  fileName?: string;
-  visibility: 'public' | 'password' | 'burn';
-  createdAt: string;
-  expiresAt?: string;
-  burned?: boolean;
+  title?: string;
+  requiresPassword?: boolean;
 }
 
 function getApiUrl(): string {
@@ -53,7 +47,7 @@ function makeRequest<T>(
       method,
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'snipit-vscode/0.1.0'
+        'User-Agent': 'snipit-vscode/0.1.2'
       }
     };
     
@@ -69,8 +63,16 @@ function makeRequest<T>(
           if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
             resolve(JSON.parse(body) as T);
           } else {
-            const error = JSON.parse(body);
-            reject(new Error(error.message || `HTTP ${res.statusCode}`));
+            let errorMessage = `HTTP ${res.statusCode}`;
+            try {
+              const error = JSON.parse(body);
+              if (error && typeof error.error === 'string') {
+                errorMessage = error.error;
+              }
+            } catch {
+              // Keep the HTTP status fallback when the body is not JSON.
+            }
+            reject(new Error(errorMessage));
           }
         } catch {
           reject(new Error(`Failed to parse response: ${body}`));
@@ -90,37 +92,10 @@ function makeRequest<T>(
 
 /**
  * Creates a new snippet on snipit.sh
- * Returns the URL with encryption key in fragment if encrypted
  */
 export async function createSnippet(options: SnippetOptions): Promise<{ url: string; id: string }> {
   const apiUrl = getApiUrl();
-  
-  let requestBody: Record<string, unknown>;
-  
-  // Calculate expiry timestamp
-  const expiryMap: Record<string, number | null> = {
-    '1h': 60 * 60,
-    '24h': 24 * 60 * 60,
-    '7d': 7 * 24 * 60 * 60,
-    '30d': 30 * 24 * 60 * 60,
-    'never': null
-  };
-  
-  const expirySeconds = expiryMap[options.expiry];
-  const expiresAt = expirySeconds 
-    ? new Date(Date.now() + expirySeconds * 1000).toISOString()
-    : undefined;
-  
-  // snipit.sh API expects 'content' field directly
-  // Password protection and burn-after-read are handled server-side
-  requestBody = {
-    content: options.content,
-    language: options.language,
-    fileName: options.fileName,
-    visibility: options.visibility,
-    expiresAt,
-    password: options.password  // Server handles password protection
-  };
+  const requestBody = buildCreateBody(options);
   
   const response = await makeRequest<CreateSnippetResponse>(
     'POST',
@@ -146,54 +121,32 @@ export async function getSnippet(
 ): Promise<{ content: string; language?: string; fileName?: string }> {
   const apiUrl = getApiUrl();
   
-  // Parse the URL to extract ID and encryption key
   let id: string;
-  let encryptionKey: string | undefined;
-  
   if (idOrUrl.includes('snipit.sh') || idOrUrl.includes('://')) {
     const url = new URL(idOrUrl);
     id = url.pathname.replace(/^\//, '').split('/')[0];
-    encryptionKey = url.hash.replace(/^#/, '') || undefined;
   } else {
     id = idOrUrl;
   }
   
-  const response = await makeRequest<GetSnippetResponse>(
-    'GET',
-    `${apiUrl}/api/snippets/${id}`
-  );
+  const snippetUrl = `${apiUrl}/api/snippets/${id}`;
+  let response = await makeRequest<GetSnippetResponse>('GET', snippetUrl);
   
-  if (response.burned) {
-    throw new Error('This snippet has been burned (already viewed)');
+  if (response.requiresPassword) {
+    if (!password) {
+      throw new Error('Password required');
+    }
+    response = await makeRequest<GetSnippetResponse>('POST', snippetUrl, { password });
   }
   
-  let content: string;
-  
-  if (response.content) {
-    // Unencrypted content (shouldn't happen with current design)
-    content = response.content;
-  } else if (response.encrypted) {
-    if (response.visibility === 'password') {
-      if (!password) {
-        throw new Error('Password required');
-      }
-      if (!response.salt) {
-        throw new Error('Missing salt for password decryption');
-      }
-      content = decryptWithPassword(response.encrypted, password, response.salt);
-    } else if (encryptionKey) {
-      content = decrypt(response.encrypted, encryptionKey);
-    } else {
-      throw new Error('Encryption key required (should be in URL fragment)');
-    }
-  } else {
+  if (typeof response.content !== 'string') {
     throw new Error('No content found in snippet');
   }
   
   return {
-    content,
+    content: response.content,
     language: response.language,
-    fileName: response.fileName
+    fileName: response.title
   };
 }
 
