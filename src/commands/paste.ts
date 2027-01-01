@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import { readFromClipboard, insertTextAtCursor } from '../utils/clipboard';
 import { getSnippet, parseSnipitUrl } from '../api/snipit';
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { pasteNotice } = require('../api/pasteNotice');
 
 export function registerPasteCommand(
   context: vscode.ExtensionContext
@@ -43,11 +45,13 @@ export function registerPasteCommand(
           try {
             let content: string;
             let language: string | undefined;
+            let burnAfterRead = false;
             
             try {
               const result = await getSnippet(url);
               content = result.content;
               language = result.language;
+              burnAfterRead = result.burnAfterRead;
             } catch (error) {
               // Check if password is required
               if (error instanceof Error && error.message === 'Password required') {
@@ -63,10 +67,20 @@ export function registerPasteCommand(
                 const result = await getSnippet(url, password);
                 content = result.content;
                 language = result.language;
+                burnAfterRead = result.burnAfterRead;
               } else {
                 throw error;
               }
             }
+            
+            const showNotice = (openedInNewTab: boolean) => {
+              const notice = pasteNotice(burnAfterRead, openedInNewTab);
+              if (notice.level === 'warning') {
+                vscode.window.showWarningMessage(notice.message);
+              } else {
+                vscode.window.showInformationMessage(notice.message);
+              }
+            };
             
             // Check if there's an active editor
             const editor = vscode.window.activeTextEditor;
@@ -75,7 +89,7 @@ export function registerPasteCommand(
               // Insert at cursor
               const inserted = await insertTextAtCursor(content);
               if (inserted) {
-                vscode.window.showInformationMessage('✓ Snippet inserted');
+                showNotice(false);
               }
             } else {
               // No editor - create new document
@@ -84,7 +98,7 @@ export function registerPasteCommand(
                 language: language || 'plaintext'
               });
               await vscode.window.showTextDocument(doc);
-              vscode.window.showInformationMessage('✓ Snippet opened in new tab');
+              showNotice(true);
             }
           } catch (error) {
             const message = error instanceof Error ? error.message : 'Unknown error';
