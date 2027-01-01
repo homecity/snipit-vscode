@@ -2,7 +2,7 @@
   "name": "snipit-vscode",
   "displayName": "snipit.sh",
   "description": "Share code from VS Code via snipit.sh — no login, expire, burn-after-read.",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "publisher": "SteveYu",
   "homepage": "https://snipit.sh",
   "repository": {
@@ -58,6 +58,18 @@
         "title": "Copy URL",
         "category": "Snipit",
         "icon": "$(copy)"
+      },
+      {
+        "command": "snipit.history.open",
+        "title": "Open in Browser",
+        "category": "Snipit",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "snipit.history.delete",
+        "title": "Remove from History",
+        "category": "Snipit",
+        "icon": "$(trash)"
       }
     ],
     "menus": {
@@ -85,6 +97,16 @@
           "command": "snipit.history.copyUrl",
           "when": "view == snipitHistory",
           "group": "inline"
+        },
+        {
+          "command": "snipit.history.open",
+          "when": "view == snipitHistory",
+          "group": "inline"
+        },
+        {
+          "command": "snipit.history.delete",
+          "when": "view == snipitHistory",
+          "group": "1_modify"
         }
       ]
     },
