@@ -3,6 +3,7 @@ import * as https from 'https';
 import * as http from 'http';
 import { URL } from 'url';
 import { buildCreateBody } from './createBody';
+import { extractSnippetId } from './snippetId';
 
 export interface SnippetOptions {
   content: string;
@@ -121,13 +122,11 @@ export async function getSnippet(
 ): Promise<{ content: string; language?: string; fileName?: string }> {
   const apiUrl = getApiUrl();
   
-  let id: string;
-  if (idOrUrl.includes('snipit.sh') || idOrUrl.includes('://')) {
-    const url = new URL(idOrUrl);
-    id = url.pathname.replace(/^\//, '').split('/')[0];
-  } else {
-    id = idOrUrl;
+  const extracted = extractSnippetId(idOrUrl);
+  if (!extracted) {
+    throw new Error('Invalid Snipit.sh URL');
   }
+  const id = extracted.id;
   
   const snippetUrl = `${apiUrl}/api/snippets/${id}`;
   let response = await makeRequest<GetSnippetResponse>('GET', snippetUrl);
@@ -154,15 +153,5 @@ export async function getSnippet(
  * Parses a snipit.sh URL to extract components
  */
 export function parseSnipitUrl(url: string): { id: string; key?: string } | null {
-  try {
-    const parsed = new URL(url);
-    if (!parsed.hostname.includes('snipit')) {
-      return null;
-    }
-    const id = parsed.pathname.replace(/^\//, '').split('/')[0];
-    const key = parsed.hash.replace(/^#/, '') || undefined;
-    return { id, key };
-  } catch {
-    return null;
-  }
+  return extractSnippetId(url);
 }
