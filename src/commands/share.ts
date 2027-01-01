@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { getSelectedText, copyToClipboard } from '../utils/clipboard';
 import { createSnippet, SnippetOptions } from '../api/snipit';
+import { normalizeExpiryChoice } from '../api/createBody';
 import { HistoryProvider, HistoryItem } from '../providers/historyProvider';
 
 interface VisibilityOption {
@@ -91,7 +92,7 @@ export function registerShareCommand(
       const expiryChoice = await vscode.window.showQuickPick(
         EXPIRY_OPTIONS.map(opt => ({
           ...opt,
-          picked: opt.value === defaultExpiry
+          picked: opt.value === normalizeExpiryChoice(defaultExpiry)
         })),
         {
           placeHolder: 'Select expiry time',

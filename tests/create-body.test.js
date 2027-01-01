@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const { buildCreateBody } = require('../src/api/createBody.js');
+const { buildCreateBody, normalizeExpiryChoice } = require('../src/api/createBody.js');
 
 describe('buildCreateBody', () => {
   it('sets expiresIn for 1h and burnAfterRead false', () => {
@@ -82,6 +82,13 @@ describe('buildCreateBody', () => {
     assert.strictEqual('expiresAt' in body, false);
     assert.strictEqual('visibility' in body, false);
     assert.strictEqual('fileName' in body, false);
+  });
+
+  it('normalizes legacy expiry choices for preselecting', () => {
+    assert.strictEqual(normalizeExpiryChoice('24h'), '1d');
+    assert.strictEqual(normalizeExpiryChoice('7d'), '1w');
+    assert.strictEqual(normalizeExpiryChoice('30d'), '2w');
+    assert.strictEqual(normalizeExpiryChoice('1d'), '1d');
   });
 
   it('throws for an unknown expiry', () => {

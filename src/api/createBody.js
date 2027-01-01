@@ -51,4 +51,15 @@ function buildCreateBody({ content, language, fileName, visibility, expiry, pass
   return body;
 }
 
-module.exports = { buildCreateBody };
+function normalizeExpiryChoice(expiry) {
+  const replacements = {
+    '24h': '1d',
+    '7d': '1w',
+    '30d': '2w'
+  };
+  return Object.prototype.hasOwnProperty.call(replacements, expiry)
+    ? replacements[expiry]
+    : expiry;
+}
+
+module.exports = { buildCreateBody, normalizeExpiryChoice };
